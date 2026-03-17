@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bitácora de Obra</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0e0f11;
+    --surface: #16181c;
+    --surface2: #1e2026;
+    --border: #2a2d35;
+    --accent: #e8c84a;
+    --accent2: #4a9eff;
+    --danger: #ff5757;
+    --success: #4adf8a;
+    --warn: #ff9f4a;
+    --text: #e8eaf0;
+    --muted: #7a7f8e;
+    --radius: 10px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    padding: 0 0 80px;
+  }
+
+  /* HEADER */
+  .app-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 38px; height: 38px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+
+  .logo-text {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: -0.5px;
+  }
+
+  .logo-text span { color: var(--accent); }
+
+  .header-actions { display: flex; gap: 10px; }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s ease;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #0e0f11;
+  }
+
+  .btn-primary:hover { background: #f0d560; transform: translateY(-1px); }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-danger {
+    background: transparent;
+    color: var(--danger);
+    border: 1px solid transparent;
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+
+  .btn-danger:hover { background: rgba(255,87,87,0.1); border-color: var(--danger); }
+
+  .btn-add {
+    background: rgba(74,158,255,0.1);
+    color: var(--accent2);
+    border: 1px dashed rgba(74,158,255,0.4);
+    width: 100%;
+    justify-content: center;
+    padding: 12px;
+    font-size: 13px;
+    border-radius: var(--radius);
+    margin-top: 8px;
+    transition: all 0.15s;
+  }
+
+  .btn-add:hover { background: rgba(74,158,255,0.2); border-style: solid; }
+
+  /* LAYOUT */
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 40px 24px;
+  }
+
+  .page-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    margin-bottom: 6px;
+    letter-spacing: -0.5px;
+  }
+
+  .page-sub {
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 36px;
+  }
+
+  /* CARD */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+    margin-bottom: 24px;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .card-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+    flex-shrink: 0;
+  }
+
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+  }
+
+  .badge {
+    margin-left: auto;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* FORM FIELDS */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .form-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .form-grid.cols-1 { grid-template-columns: 1fr; }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .field.span-2 { grid-column: span 2; }
+  .field.span-3 { grid-column: span 3; }
+
+  label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  input, select, textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.15s;
+    width: 100%;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    background: #1a1c20;
+  }
+
+  select option { background: var(--surface2); }
+
+  textarea { resize: vertical; min-height: 90px; }
+
+  /* DYNAMIC LIST SECTIONS */
+  .section-color-delay { --sec-color: #ff9f4a; }
+  .section-color-change { --sec-color: #4a9eff; }
+  .section-color-correction { --sec-color: #c97cff; }
+  .section-color-accident { --sec-color: #ff5757; }
+
+  .dynamic-section .card-icon { background: color-mix(in srgb, var(--sec-color) 15%, transparent); color: var(--sec-color); }
+  .dynamic-section .card-header { border-color: color-mix(in srgb, var(--sec-color) 20%, var(--border)); }
+
+  /* ITEM CARD */
+  .item-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    margin-bottom: 10px;
+    position: relative;
+    animation: slideIn 0.2s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .item-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .item-number {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--border);
+    padding: 3px 8px;
+    border-radius: 4px;
+  }
+
+  /* SEVERITY SELECTOR */
+  .severity-group {
+    display: flex;
+    gap: 8px;
+  }
+
+  .sev-btn {
+    flex: 1;
+    padding: 8px 0;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+
+  .sev-btn[data-sev="low"].active { background: rgba(74,223,138,0.15); border-color: var(--success); color: var(--success); }
+  .sev-btn[data-sev="med"].active { background: rgba(255,159,74,0.15); border-color: var(--warn); color: var(--warn); }
+  .sev-btn[data-sev="high"].active { background: rgba(255,87,87,0.15); border-color: var(--danger); color: var(--danger); }
+  .sev-btn:hover { border-color: var(--muted); color: var(--text); }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 28px;
+    color: var(--muted);
+    font-size: 13px;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+  }
+
+  .empty-state .es-icon { font-size: 26px; margin-bottom: 8px; opacity: 0.5; }
+
+  /* PROGRESS BAR */
+  .progress-wrap { margin-bottom: 30px; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .progress-track { height: 4px; background: var(--border); border-radius: 2px; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.4s ease; }
+
+  /* EXPORT SECTION */
+  .export-card {
+    background: linear-gradient(135deg, #1a1c22, #16181c);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+
+  .export-info h3 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    margin-bottom: 4px;
+  }
+
+  .export-info p { color: var(--muted); font-size: 13px; }
+
+  .export-btns { display: flex; gap: 10px; flex-shrink: 0; }
+
+  /* SUMMARY CHIPS */
+  .summary-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+
+  .chip {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    border: 1px solid;
+  }
+
+  .chip-delay { background: rgba(255,159,74,0.1); border-color: rgba(255,159,74,0.3); color: var(--warn); }
+  .chip-change { background: rgba(74,158,255,0.1); border-color: rgba(74,158,255,0.3); color: var(--accent2); }
+  .chip-correction { background: rgba(201,124,255,0.1); border-color: rgba(201,124,255,0.3); color: #c97cff; }
+  .chip-accident { background: rgba(255,87,87,0.1); border-color: rgba(255,87,87,0.3); color: var(--danger); }
+
+  /* DIVIDER */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    background: var(--success);
+    color: #0e0f11;
+    padding: 14px 20px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 14px;
+    display: flex; align-items: center; gap: 8px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.3s ease;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* PHOTO UPLOAD */
+  .photo-upload-area {
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    padding: 28px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--surface2);
+    position: relative;
+  }
+  .photo-upload-area:hover { border-color: var(--accent2); background: rgba(74,158,255,0.05); }
+  .photo-upload-area.drag-over { border-color: var(--accent); background: rgba(232,200,74,0.07); }
+  .photo-upload-area input[type=file] { display: none; }
+  .upload-icon { font-size: 32px; margin-bottom: 10px; }
+  .upload-label { font-size: 14px; color: var(--muted); }
+  .upload-label strong { color: var(--accent2); cursor: pointer; }
+  .upload-sub { font-size: 12px; color: var(--muted); margin-top: 4px; opacity: 0.7; }
+
+  .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .photo-thumb {
+    position: relative;
+    border-radius: 8px;
+    overflow: hidden;
+    aspect-ratio: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    animation: slideIn 0.2s ease;
+  }
+  .photo-thumb img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .photo-thumb .remove-photo {
+    position: absolute;
+    top: 4px; right: 4px;
+    background: rgba(0,0,0,0.7);
+    color: #fff;
+    border: none;
+    border-radius: 50%;
+    width: 22px; height: 22px;
+    font-size: 12px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .photo-thumb:hover .remove-photo { opacity: 1; }
+  .photo-thumb .photo-name {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: linear-gradient(transparent, rgba(0,0,0,0.75));
+    color: #fff;
+    font-size: 9px;
+    padding: 10px 4px 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .photo-count {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(74,158,255,0.12);
+    border: 1px solid rgba(74,158,255,0.25);
+    color: var(--accent2);
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-size: 12px;
+    margin-left: 8px;
+  }
+
+  /* MS PROJECT LINK */
+  .link-preview {
+    display: flex; align-items: center; gap: 10px;
+    margin-top: 8px;
+    padding: 10px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--muted);
+    display: none;
+  }
+  .link-preview.visible { display: flex; }
+  .link-preview a { color: var(--accent2); text-decoration: none; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .link-preview a:hover { text-decoration: underline; }
+
+  /* SPINNER */
+  .spinner {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border: 2px solid rgba(0,0,0,0.2);
+    border-top-color: #0e0f11;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ONLINE BADGE */
+  .online-badge {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--success);
+    padding: 4px 10px;
+    background: rgba(74,223,138,0.1);
+    border: 1px solid rgba(74,223,138,0.25);
+    border-radius: 20px;
+  }
+  .online-dot {
+    width: 7px; height: 7px;
+    background: var(--success);
+    border-radius: 50%;
+    animation: pulse 2s ease infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity:1; transform:scale(1); }
+    50% { opacity:0.5; transform:scale(0.8); }
+  }
+
+  @media (max-width: 640px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .form-grid.cols-3 { grid-template-columns: 1fr; }
+    .field.span-2, .field.span-3 { grid-column: span 1; }
+    .app-header { padding: 16px 20px; }
+    .container { padding: 24px 16px; }
+    .export-card { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="app-header">
+  <div class="logo">
+    <div class="logo-icon">🏗️</div>
+    <div class="logo-text">Bitácora<span>Obra</span></div>
+  </div>
+  <div class="online-badge"><div class="online-dot"></div>OneDrive conectado</div>
+  <div class="header-actions">
+    <button class="btn btn-ghost" onclick="clearForm()">🗑 Limpiar</button>
+    <button class="btn btn-ghost" onclick="exportToExcel()" title="Exportar Excel local como respaldo">↓ Excel</button>
+    <button class="btn btn-primary" id="btnSend" onclick="sendBitacora()">☁️ Enviar a OneDrive</button>
+  </div>
+</header>
+
+<div class="container">
+
+<form id="bitacoraForm">
+  <h1 class="page-title">Nuevo Reporte de Bitácora</h1>
+  <p class="page-sub">Complete todos los campos del reporte. Los ítems dinámicos se pueden expandir según sea necesario.</p>
+
+  <!-- PROGRESS -->
+  <div class="progress-wrap">
+    <div class="progress-label"><span>Completado</span><span id="progressPct">0%</span></div>
+    <div class="progress-track"><div class="progress-fill" id="progressBar" style="width:0%"></div></div>
+  </div>
+
+  <!-- SUMMARY CHIPS -->
+  <div class="summary-chips">
+    <div class="chip chip-delay">🕐 <span id="chipDelay">0 retrasos</span></div>
+    <div class="chip chip-change">📋 <span id="chipChange">0 ord. cambio</span></div>
+    <div class="chip chip-correction">🔧 <span id="chipCorrection">0 correcciones</span></div>
+    <div class="chip chip-accident">⚠️ <span id="chipAccident">0 accidentes</span></div>
+  </div>
+
+  <!-- ENCABEZADO -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:rgba(232,200,74,0.15);color:var(--accent);">📁</div>
+      <div class="card-title">Información General</div>
+    </div>
+
+    <div class="form-grid">
+      <div class="field">
+        <label>Proyecto</label>
+        <select id="proyecto" onchange="updateProgress()">
+          <option value="">— Seleccionar proyecto —</option>
+          <option>REPARACION TECHO NIGUA</option>
+          <option>SJT-ECO5RD</option>
+          <option>COLEGIO YISRAEL SAN ISIDRO</option>
+          <option>MANDAT ELIAS PINA</option>
+          <option>ESCUELA PUERTO RICO CONSTRUPAL</option>
+          <option>PROYECTO SAN LUIS (GUERRA)</option>
+          <option>CEIZTUR BOCA CHICA</option>
+          <option>DIE Rafael Kasse</option>
+          <option>DIE FELIX MARIA</option>
+          <option>ECOHABITAT EL SEIBO</option>
+        </select>
+      </div>
+      <div class="field">
+
+        <label>Fecha del reporte</label>
+        <input type="date" id="fecha" onchange="updateProgress()">
+      </div>
+      <div class="field span-2">
+        <label>Responsable / Inspector</label>
+        <input type="text" id="responsable" placeholder="Nombre completo" onchange="updateProgress()">
+      </div>
+      <div class="field span-2">
+        <label>Descripción de actividades del día</label>
+
+        <textarea id="actividades" rows="4" placeholder="Describe las actividades realizadas durante la jornada..." onchange="updateProgress()"></textarea>
+      </div>
+      <div class="field span-2">
+        <label>🔗 Link MS Project actualizado</label>
+        <input type="url" id="msproject" placeholder="https://..." onchange="updateProgress(); updateLinkPreview()">
+        <div class="link-preview" id="linkPreview">
+          <span>🗂️</span>
+          <a id="linkAnchor" href="#" target="_blank">Abrir MS Project</a>
+        </div>
+      </div>
+      <div class="field span-2">
+
+        <label>📷 Fotos de avance <span class="photo-count" id="photoCount" style="display:none">0 fotos</span></label>
+        <div class="photo-upload-area" id="uploadArea" onclick="document.getElementById('photoInput').click()" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
+          <input type="file" id="photoInput" multiple accept="image/*" onchange="handlePhotoInput(this.files)">
+          <div class="upload-icon">📸</div>
+          <div class="upload-label"><strong>Haz clic para seleccionar</strong> o arrastra fotos aquí</div>
+          <div class="upload-sub">JPG, PNG, HEIC · Múltiples archivos permitidos</div>
+        </div>
+        <div class="photo-grid" id="photoGrid"></div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- RETRASOS -->
+  <div class="card dynamic-section section-color-delay">
+    <div class="card-header">
+      <div class="card-icon">🕐</div>
+      <div class="card-title">Retrasos</div>
+      <div class="badge" id="badgeDelay">0 ítems</div>
+    </div>
+    <div id="listDelay">
+      <div class="empty-state"><div class="es-icon">🕐</div>Sin retrasos registrados</div>
+    </div>
+    <button type="button" class="btn-add" onclick="addItem('delay')">＋ Agregar retraso</button>
+  </div>
+
+  <!-- ÓRDENES DE CAMBIO -->
+  <div class="card dynamic-section section-color-change">
+    <div class="card-header">
+      <div class="card-icon">📋</div>
+      <div class="card-title">Órdenes de Cambio</div>
+      <div class="badge" id="badgeChange">0 ítems</div>
+    </div>
+    <div id="listChange">
+      <div class="empty-state"><div class="es-icon">📋</div>Sin órdenes de cambio</div>
+    </div>
+    <button type="button" class="btn-add" onclick="addItem('change')">＋ Agregar orden de cambio</button>
+  </div>
+
+  <!-- CORRECCIONES -->
+  <div class="card dynamic-section section-color-correction">
+    <div class="card-header">
+      <div class="card-icon">🔧</div>
+      <div class="card-title">Correcciones</div>
+      <div class="badge" id="badgeCorrection">0 ítems</div>
+    </div>
+    <div id="listCorrection">
+      <div class="empty-state"><div class="es-icon">🔧</div>Sin correcciones registradas</div>
+    </div>
+    <button type="button" class="btn-add" onclick="addItem('correction')">＋ Agregar corrección</button>
+  </div>
+
+  <!-- ACCIDENTES -->
+  <div class="card dynamic-section section-color-accident">
+    <div class="card-header">
+      <div class="card-icon">⚠️</div>
+      <div class="card-title">Accidentes / Incidentes</div>
+      <div class="badge" id="badgeAccident">0 ítems</div>
+    </div>
+    <div id="listAccident">
+      <div class="empty-state"><div class="es-icon">⚠️</div>Sin accidentes ni incidentes</div>
+    </div>
+    <button type="button" class="btn-add" onclick="addItem('accident')">＋ Agregar accidente / incidente</button>
+  </div>
+
+  <!-- OBSERVACIONES FINALES -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:rgba(74,223,138,0.12);color:var(--success);">📝</div>
+      <div class="card-title">Observaciones Finales</div>
+    </div>
+    <div class="form-grid cols-1">
+      <div class="field">
+        <label>Comentarios adicionales</label>
+        <textarea id="observaciones" rows="3" placeholder="Notas, observaciones generales, próximos pasos..."></textarea>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- EXPORT -->
+  <div class="export-card">
+    <div class="export-info">
+      <h3>¿Listo para enviar?</h3>
+      <p>Envía directo a tu Excel en OneDrive, o descarga una copia local como respaldo.</p>
+    </div>
+    <div class="export-btns">
+      <button type="button" class="btn btn-ghost" onclick="clearForm()">🗑 Limpiar</button>
+      <button type="button" class="btn btn-ghost" onclick="exportToExcel()">📥 Excel local</button>
+      <button type="button" class="btn btn-primary" id="btnSend2" onclick="sendBitacora()">☁️ Enviar a OneDrive</button>
+    </div>
+  </div>
+
+</form>
+</div>
+
+<div class="toast" id="notif">✓ <span id="notifMsg">Listo</span></div>
+
+<script>
+// ──────────────────────────────────────────────
+// CONFIG POR TIPO
+// Define la configuración de campos y etiquetas para cada sección dinámica
+// ──────────────────────────────────────────────
+const CONFIG = {
+  delay: {
+    label: 'Retraso',
+    types: ['Clima / Lluvia','Falta de materiales','Falta de mano de obra','Problemas de diseño','Permisos / Trámites','Otro'],
+    fields: [
+      { id:'tipo', label:'Tipo de retraso', type:'select' },
+      { id:'desc', label:'Descripción del retraso', type:'textarea' },
+      { id:'dias', label:'Días de impacto', type:'number' },
+      { id:'responsable', label:'Responsable / Causa raíz', type:'text' },
+    ],
+    severity: true,
+  },
+  change: {
+    label: 'Orden de Cambio',
+    types: ['Alcance adicional','Reducción de alcance','Cambio de especificación','Cambio de material','Ajuste de cronograma','Ajuste de presupuesto','Otro'],
+    fields: [
+      { id:'numero', label:'N° de orden de cambio', type:'text' },
+      { id:'tipo', label:'Tipo de cambio', type:'select' },
+      { id:'desc', label:'Descripción del cambio', type:'textarea' },
+      { id:'costo', label:'Costo estimado (USD)', type:'number' },
+    ],
+    severity: true,
+  },
+  correction: {
+    label: 'Corrección',
+    types: ['Trabajo mal ejecutado','Incumplimiento de especificación','Defecto de material','Error de trazado / medición','No conformidad de calidad','Otro'],
+    fields: [
+      { id:'tipo', label:'Tipo de corrección', type:'select' },
+      { id:'desc', label:'Descripción del problema', type:'textarea' },
+      { id:'accion', label:'Acción correctiva tomada', type:'textarea' },
+      { id:'responsable', label:'Responsable de la corrección', type:'text' },
+    ],
+    severity: true,
+  },
+  accident: {
+    label: 'Accidente / Incidente',
+    types: ['Caída de persona','Caída de objeto','Corte / Laceración','Golpe / Contusión','Exposición a sustancia','Incendio / Explosión','Casi-accidente (near miss)','Daño a propiedad','Otro'],
+    fields: [
+      { id:'tipo', label:'Tipo de incidente', type:'select' },
+      { id:'desc', label:'Descripción del suceso', type:'textarea' },
+      { id:'lesionados', label:'N° de lesionados', type:'number' },
+      { id:'accion', label:'Acciones tomadas / Primeros auxilios', type:'textarea' },
+    ],
+    severity: true,
+  },
+};
+
+const counters = { delay:0, change:0, correction:0, accident:0 };
+
+// ──────────────────────────────────────────────
+// ADD ITEM
+// Crea y añade una nueva tarjeta (retraso, cambio, etc.) al DOM
+// ──────────────────────────────────────────────
+function addItem(type) {
+  const cfg = CONFIG[type];
+  const list = document.getElementById('list' + cap(type));
+
+  // Clear empty state
+  const empty = list.querySelector('.empty-state');
+  if (empty) empty.remove();
+
+  counters[type]++;
+  const idx = counters[type];
+  const id = `${type}_${idx}`;
+
+  const card = document.createElement('div');
+  card.className = 'item-card';
+  card.id = 'item_' + id;
+
+  let fieldsHtml = '';
+  cfg.fields.forEach(f => {
+    const fid = `${id}_${f.id}`;
+    let input = '';
+    if (f.type === 'select') {
+      const opts = cfg.types.map(t => `<option>${t}</option>`).join('');
+      input = `<select id="${fid}" onchange="updateProgress()"><option value="">— Seleccionar —</option>${opts}</select>`;
+    } else if (f.type === 'textarea') {
+      input = `<textarea id="${fid}" rows="2" placeholder="${f.label}..." onchange="updateProgress()"></textarea>`;
+    } else {
+      input = `<input type="${f.type}" id="${fid}" placeholder="${f.type === 'number' ? '0' : f.label + '...'}" onchange="updateProgress()">`;
+    }
+    fieldsHtml += `<div class="field"><label>${f.label}</label>${input}</div>`;
+  });
+
+  let severityHtml = '';
+  if (cfg.severity) {
+    severityHtml = `
+      <div class="field span-2" style="margin-top:4px">
+        <label>Severidad / Impacto</label>
+        <div class="severity-group">
+          <button type="button" class="sev-btn" data-sev="low" onclick="setSeverity('${id}','low')">🟢 Bajo</button>
+          <button type="button" class="sev-btn" data-sev="med" onclick="setSeverity('${id}','med')">🟡 Medio</button>
+          <button type="button" class="sev-btn" data-sev="high" onclick="setSeverity('${id}','high')">🔴 Alto</button>
+        </div>
+      </div>
+    `;
+  }
+
+  card.innerHTML = `
+    <div class="item-header">
+      <span class="item-number">${cfg.label.toUpperCase()} #${idx}</span>
+      <button type="button" class="btn btn-danger" onclick="removeItem('${id}','${type}')">✕ Eliminar</button>
+    </div>
+    <div class="form-grid">
+      ${fieldsHtml}
+      ${severityHtml}
+    </div>
+    <input type="hidden" id="${id}_severity" value="">
+  `;
+
+  list.appendChild(card);
+  updateBadge(type);
+  updateChips();
+  updateProgress();
+}
+
+// ──────────────────────────────────────────────
+// REMOVE ITEM
+// Elimina una tarjeta del DOM con animación y actualiza los contadores
+// ──────────────────────────────────────────────
+function removeItem(id, type) {
+  const el = document.getElementById('item_' + id);
+  if (el) {
+    el.style.animation = 'none';
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(-6px)';
+    setTimeout(() => {
+      el.remove();
+      const list = document.getElementById('list' + cap(type));
+      if (!list.querySelector('.item-card')) {
+        const labels = { delay:'retrasos', change:'órdenes de cambio', correction:'correcciones', accident:'accidentes' };
+        const icons = { delay:'🕐', change:'📋', correction:'🔧', accident:'⚠️' };
+        list.innerHTML = `<div class="empty-state"><div class="es-icon">${icons[type]}</div>Sin ${labels[type]} registrados</div>`;
+      }
+      updateBadge(type);
+      updateChips();
+      updateProgress();
+    }, 180);
+  }
+}
+
+// ──────────────────────────────────────────────
+// SEVERITY
+// Actualiza el estado visual y el valor oculto de los botones de severidad
+// ──────────────────────────────────────────────
+function setSeverity(id, sev) {
+  const card = document.getElementById('item_' + id);
+  card.querySelectorAll('.sev-btn').forEach(b => b.classList.remove('active'));
+  card.querySelector(`.sev-btn[data-sev="${sev}"]`).classList.add('active');
+  document.getElementById(id + '_severity').value = sev;
+}
+
+// ──────────────────────────────────────────────
+// BADGES & CHIPS
+// Actualiza los contadores visuales en los encabezados y en el resumen superior
+// ──────────────────────────────────────────────
+function updateBadge(type) {
+  const list = document.getElementById('list' + cap(type));
+  const count = list.querySelectorAll('.item-card').length;
+  document.getElementById('badge' + cap(type)).textContent = count + (count === 1 ? ' ítem' : ' ítems');
+}
+
+function updateChips() {
+  const types = ['delay','change','correction','accident'];
+  const labels = { delay:'retrasos', change:'ord. cambio', correction:'correcciones', accident:'accidentes' };
+  const chipIds = { delay:'chipDelay', change:'chipChange', correction:'chipCorrection', accident:'chipAccident' };
+  types.forEach(t => {
+    const list = document.getElementById('list' + cap(t));
+    const count = list.querySelectorAll('.item-card').length;
+    document.getElementById(chipIds[t]).textContent = count + ' ' + labels[t];
+  });
+}
+
+// ──────────────────────────────────────────────
+// PROGRESS
+// Calcula y muestra el porcentaje de avance basado en los campos principales llenos
+// ──────────────────────────────────────────────
+function updateProgress() {
+  const fields = ['proyecto','fecha','responsable','actividades'];
+  let filled = fields.filter(f => {
+    const el = document.getElementById(f);
+    return el && el.value && el.value.trim() !== '';
+  }).length;
+  const pct = Math.round((filled / fields.length) * 100);
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressPct').textContent = pct + '%';
+}
+
+// ──────────────────────────────────────────────
+// COLLECT DATA
+// Recopila los datos de las tarjetas dinámicas para usarlos en la exportación a Excel
+// ──────────────────────────────────────────────
+function collectItems(type) {
+  const cfg = CONFIG[type];
+  const list = document.getElementById('list' + cap(type));
+  const cards = list.querySelectorAll('.item-card');
+  const items = [];
+  cards.forEach((card, i) => {
+    const id = card.id.replace('item_', '');
+    const item = { numero: i + 1 };
+    cfg.fields.forEach(f => {
+      const el = document.getElementById(id + '_' + f.id);
+      item[f.label] = el ? el.value : '';
+    });
+    if (cfg.severity) {
+      const sevEl = document.getElementById(id + '_severity');
+      const sevMap = { low: 'Bajo', med: 'Medio', high: 'Alto' };
+      item['Severidad'] = sevEl ? (sevMap[sevEl.value] || '') : '';
+    }
+    items.push(item);
+  });
+  return items;
+}
+
+// ──────────────────────────────────────────────
+// EXPORT
+// Genera y descarga un archivo Excel con toda la información del reporte actual
+// ──────────────────────────────────────────────
+function exportToExcel() {
+  const base = {
+    Proyecto: document.getElementById('proyecto').value,
+    Fecha: document.getElementById('fecha').value,
+    Responsable: document.getElementById('responsable').value,
+    'Actividades del día': document.getElementById('actividades').value,
+    'Link MS Project': document.getElementById('msproject').value,
+    'Fotos adjuntas': uploadedPhotos.filter(p=>p).map(p=>p.name).join(', '),
+    'N° Fotos': uploadedPhotos.filter(p=>p).length,
+    Observaciones: document.getElementById('observaciones').value,
+  };
+
+  const wb = XLSX.utils.book_new();
+
+  // Build ONE flat row per bitácora
+  const sections = [
+    { key:'delay', name:'Retraso' },
+    { key:'change', name:'Orden de Cambio' },
+    { key:'correction', name:'Corrección' },
+    { key:'accident', name:'Accidente' },
+  ];
+
+  const flatRow = { ...base };
+
+  sections.forEach(s => {
+    const items = collectItems(s.key);
+    flatRow['N° ' + s.name + 's'] = items.length;
+    items.forEach((item, i) => {
+      const prefix = s.name + ' ' + (i + 1) + ' – ';
+      Object.entries(item).forEach(([k, v]) => {
+        if (k !== 'numero') flatRow[prefix + k] = v;
+      });
+    });
+  });
+
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([flatRow]), 'Bitácoras');
+
+  const date = document.getElementById('fecha').value || new Date().toISOString().split('T')[0];
+  const proj = (document.getElementById('proyecto').value || 'bitacora').replace(/\s+/g,'_').slice(0,20);
+  XLSX.writeFile(wb, `bitacora_${proj}_${date}.xlsx`);
+  showNotif('📥 Excel descargado correctamente.', 'success');
+}
+
+// ──────────────────────────────────────────────
+// CLEAR
+// Reinicia el formulario completo, limpiando campos, fotos y secciones dinámicas
+// ──────────────────────────────────────────────
+function clearForm() {
+  if (!confirm('¿Estás seguro de que deseas limpiar todo el formulario?')) return;
+  ['proyecto','fecha','responsable','actividades','msproject','observaciones'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  ['delay','change','correction','accident'].forEach(type => {
+    counters[type] = 0;
+    const labels = { delay:'retrasos', change:'órdenes de cambio', correction:'correcciones', accident:'accidentes' };
+    const icons = { delay:'🕐', change:'📋', correction:'🔧', accident:'⚠️' };
+    const list = document.getElementById('list' + cap(type));
+    list.innerHTML = `<div class="empty-state"><div class="es-icon">${icons[type]}</div>Sin ${labels[type]} registrados</div>`;
+    updateBadge(type);
+  });
+  updateChips();
+  updateProgress();
+  showNotif('🗑 Formulario limpiado.', 'info');
+}
+
+// ──────────────────────────────────────────────
+// UTILS
+// Funciones de utilidad general
+// ──────────────────────────────────────────────
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+// showToast replaced by showNotif
+
+// ──────────────────────────────────────────────
+// MS PROJECT LINK PREVIEW
+// Muestra una vista previa del enlace a MS Project si es válido
+// ──────────────────────────────────────────────
+function updateLinkPreview() {
+  const val = document.getElementById('msproject').value.trim();
+  const preview = document.getElementById('linkPreview');
+  const anchor = document.getElementById('linkAnchor');
+  if (val && (val.startsWith('http://') || val.startsWith('https://'))) {
+    anchor.href = val;
+    try {
+      anchor.textContent = decodeURIComponent(val).replace(/^https?:\/\//, '').slice(0, 60) + (val.length > 60 ? '…' : '');
+    } catch(e) { anchor.textContent = val.slice(0, 60); }
+    preview.classList.add('visible');
+  } else {
+    preview.classList.remove('visible');
+  }
+}
+
+// ──────────────────────────────────────────────
+// PHOTOS
+// Gestión de carga, visualización y eliminación de fotos
+// ──────────────────────────────────────────────
+const uploadedPhotos = []; // { name, dataUrl }
+
+function handlePhotoInput(files) {
+  Array.from(files).forEach(f => addPhoto(f));
+  document.getElementById('photoInput').value = '';
+}
+
+function handleDragOver(e) {
+  e.preventDefault();
+  document.getElementById('uploadArea').classList.add('drag-over');
+}
+
+function handleDragLeave(e) {
+  document.getElementById('uploadArea').classList.remove('drag-over');
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('uploadArea').classList.remove('drag-over');
+  const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
+  files.forEach(f => addPhoto(f));
+}
+
+function addPhoto(file) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const dataUrl = e.target.result;
+    const idx = uploadedPhotos.length;
+    uploadedPhotos.push({ name: file.name, dataUrl });
+    renderPhotoThumb(idx, file.name, dataUrl);
+    updatePhotoCount();
+  };
+  reader.readAsDataURL(file);
+}
+
+function renderPhotoThumb(idx, name, dataUrl) {
+  const grid = document.getElementById('photoGrid');
+  const div = document.createElement('div');
+  div.className = 'photo-thumb';
+  div.id = 'photo_' + idx;
+  div.innerHTML = `
+    <img src="${dataUrl}" alt="${name}">
+    <button type="button" class="remove-photo" onclick="removePhoto(${idx}, event)" title="Eliminar">✕</button>
+    <div class="photo-name">${name}</div>
+  `;
+  grid.appendChild(div);
+}
+
+function removePhoto(idx, e) {
+  e.stopPropagation();
+  uploadedPhotos[idx] = null;
+  const el = document.getElementById('photo_' + idx);
+  if (el) { el.style.opacity = '0'; setTimeout(() => el.remove(), 180); }
+  updatePhotoCount();
+}
+
+function updatePhotoCount() {
+  const count = uploadedPhotos.filter(p => p !== null).length;
+  const badge = document.getElementById('photoCount');
+  if (count > 0) {
+    badge.textContent = count + (count === 1 ? ' foto' : ' fotos');
+    badge.style.display = 'inline-flex';
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+// ──────────────────────────────────────────────
+// EXTEND EXPORT to include photo names & link
+// ──────────────────────────────────────────────
+const _origExport = exportToExcel;
+// Patch base to include new fields inline
+const _origCollect = () => {};
+
+// ──────────────────────────────────────────────
+// POWER AUTOMATE INTEGRATION
+// Lógica para enviar los datos al flujo de trabajo de Power Automate
+// ──────────────────────────────────────────────
+const FLOW_URL = "https://default59125fc1e8cf4572a459d2baaf2ff5.f3.environment.api.powerplatform.com/powerautomate/automations/direct/workflows/d4724b537ae344d2947e7bf3f3378baf/triggers/manual/paths/invoke/bitacora/crear?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=XfyypUp-5jXfBv_dEA6sUVvCoFImiQJlKsI25ungeQU";
+
+function collectForPA(type) {
+  const list = document.getElementById('list' + cap(type));
+  if (!list) return [];
+  const cards = list.querySelectorAll('.item-card');
+  const items = [];
+
+  cards.forEach((card) => {
+    const id = card.id.replace('item_', '');
+
+    const getVal = (s) => document.getElementById(id + '_' + s)?.value || '';
+    const getInt = (s) => {
+      const v = getVal(s);
+      return v && !isNaN(parseInt(v, 10)) ? parseInt(v, 10) : 0;
+    };
+    const sevEl = document.getElementById(id + '_severity');
+    const sevMap = { low: 'Bajo', med: 'Medio', high: 'Alto' };
+    const severity = sevEl ? (sevMap[sevEl.value] || '') : '';
+
+    if (type === 'delay') {
+      const item = {
+        Tipo: getVal('tipo'),
+        Descripcion: getVal('desc'),
+        Dias: getInt('dias'),
+        Responsable: getVal('responsable'),
+        Severidad_Impacto: severity
+      };
+      items.push(item);
+    } else if (type === 'change') {
+      items.push({
+        Numero: getVal('numero'),
+        Tipo: getVal('tipo'),
+        Descripcion: getVal('desc'),
+        Costo: getInt('costo'),
+        Severidad_Impacto: severity
+      });
+    } else if (type === 'correction') {
+      items.push({
+        Tipo: getVal('tipo'),
+        Descripcion: getVal('desc'),
+        Accion: getVal('accion'),
+        Responsable: getVal('responsable'),
+        Severidad_Impacto: severity
+      });
+    } else if (type === 'accident') {
+      items.push({
+        Tipo: getVal('tipo'),
+        Descripcion: getVal('desc'),
+        Lesionados: getInt('lesionados'),
+        Accion: getVal('accion'),
+        Severidad_Impacto: severity
+      });
+    }
+  });
+
+  return items;
+}
+
+// Convierte un objeto File a una cadena Base64 (Promesa)
+function toBase64(file){
+  return new Promise((resolve,reject)=>{
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = error => reject(error);
+  });
+}
+
+// Envía el payload JSON al webhook de Power Automate
+async function sendBitacora() {
+  // Validate required fields
+  const proyecto = document.getElementById('proyecto').value;
+  const fecha    = document.getElementById('fecha').value;
+  const resp     = document.getElementById('responsable').value;
+  if (!proyecto || !fecha || !resp) {
+    showNotif('⚠️ Completa Proyecto, Fecha y Responsable antes de enviar.', 'warn');
+    return;
+  }
+
+  const avancePhotos = uploadedPhotos.filter(p => p).map(p => p.dataUrl.split(',')[1]);
+
+  const data = {
+    reporte: {
+      Title: document.getElementById("proyecto").value,
+      Fecha: document.getElementById("fecha").value,
+      Responsable: document.getElementById("responsable").value,
+      Actividades: document.getElementById("actividades").value,
+      Link_MS_Project: document.getElementById("msproject").value,
+      Fotos_Avance: avancePhotos,
+      Comentarios: "",
+      Observaciones_Finales: document.getElementById("observaciones").value
+    },
+    retrasos: collectForPA('delay'),
+    ordenesCambio: collectForPA('change'),
+    correcciones: collectForPA('correction'),
+    accidentes: collectForPA('accident')
+  };
+
+  // UI: loading state
+  const btn = document.getElementById('btnSend');
+  const btn2 = document.getElementById('btnSend2');
+  btn.disabled = true;
+  btn2.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Enviando...';
+  btn2.innerHTML = '<span class="spinner"></span> Enviando...';
+  showNotif('📡 Enviando bitácora a Power Automate...', 'info');
+
+  try {
+    await fetch(FLOW_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+
+    btn.innerHTML = '✓ Enviado';
+    btn2.innerHTML = '✓ Enviado';
+    btn.style.background = 'var(--success)';
+    btn.style.color = '#0e0f11';
+    btn2.style.background = 'var(--success)';
+    btn2.style.color = '#0e0f11';
+    showNotif('✅ ¡Bitácora enviada! Verifica en tu Excel de OneDrive.', 'success');
+    setTimeout(() => {
+      btn.disabled = false;
+      btn2.disabled = false;
+      btn.innerHTML = '☁️ Enviar a OneDrive';
+      btn2.innerHTML = '☁️ Enviar a OneDrive';
+      btn.style.background = '';
+      btn.style.color = '';
+      btn2.style.background = '';
+      btn2.style.color = '';
+    }, 5000);
+
+  } catch (err) {
+    btn.disabled = false;
+    btn2.disabled = false;
+    btn.innerHTML = '☁️ Enviar a OneDrive';
+    btn2.innerHTML = '☁️ Enviar a OneDrive';
+    showNotif('❌ Error al enviar. Exporta a Excel como respaldo y reintenta.', 'error');
+    console.error('Flow error:', err);
+  }
+}
+
+// Muestra una notificación flotante (toast) en la pantalla
+function showNotif(msg, type) {
+  const notif = document.getElementById('notif');
+  const colors = {
+    success: 'var(--success)',
+    warn:    'var(--warn)',
+    error:   'var(--danger)',
+    info:    'var(--accent2)',
+  };
+  notif.style.background = colors[type] || colors.info;
+  notif.style.color = (type === 'success' || type === 'warn') ? '#0e0f11' : '#fff';
+  document.getElementById('notifMsg').textContent = msg;
+  notif.classList.add('show');
+  clearTimeout(notif._t);
+  notif._t = setTimeout(() => notif.classList.remove('show'), 4000);
+}
+
+// Init date
+document.getElementById('fecha').value = new Date().toISOString().split('T')[0];
+updateProgress();
+
+
+
+
+</script>
+</body>
+</html>
